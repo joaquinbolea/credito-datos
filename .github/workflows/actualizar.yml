@@ -1,0 +1,28 @@
+name: Actualizar cierres y UST
+on:
+  schedule:            # UTC. Varias pasadas porque GitHub suele demorar
+    - cron: "40 19 * * 1-5"   # 16:40 ART
+    - cron: "10 20 * * 1-5"   # 17:10 ART
+    - cron: "25 21 * * 1-5"   # 18:25 ART
+    - cron: "35 23 * * 1-5"   # 20:35 ART, ya con la UST del día
+    - cron: "15 12 * * 2-6"   # 09:15 ART, por si la UST salió tarde
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: actualizar
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 actualizar.py
+      - name: Guardar
+        if: always()
+        run: |
+          git add datos
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Datos $(date -u +%FT%H:%MZ)"
+          git push
